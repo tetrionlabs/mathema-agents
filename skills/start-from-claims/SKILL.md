@@ -170,13 +170,15 @@ are *proved* rather than sampled, which no adoption can retrofit cheaply.
 
 ## Clarity tops out where knowledge does
 
-Clarity, the badge that scores how much of the knowable behaviour is
-pinned down, has a ceiling: a call into a library the compendium does not
-model is unknowable from your code, and no claim you write reduces it. So
-clarity is not expected to reach 100, and does not on anything real. 100
-belongs to a pure function whose entire behaviour is known and claimed;
-a repository holding above 60 is doing well. Report the score with its
-ceiling so both halves are read as what they are.
+Clarity, the score for how much of the knowable behaviour is pinned down
+(0 to 100%), reads 100 only when every source of uncertainty is settled by
+proof; anything left, however small, reads 99 at most. A call into a
+library the compendium does not model is unknowable from your code, and no
+claim you write reduces it. So clarity is not expected to reach 100, and
+does not on anything real. 100 belongs to a pure function whose entire
+behaviour is known and claimed; a repository holding above 60 is doing
+well. Report the score with its ceiling so both halves are read as what
+they are.
 
 Raising the ceiling is the compendium's job, not your code's. A
 compendium entry models where a library's functions are defined and how
@@ -200,7 +202,7 @@ so an agent may lock and say so; there is deliberately no unlock tool.
 The CI gate from `init --ci` runs `verify` on every push. Decide its mode
 consciously: strict fails structurally-skipped claims too, `--lenient`
 tolerates them, and a young project usually wants lenient with strict as
-a stated goal. From the very first push, the gate is only ever green or
+a stated goal. Accepted risk passes in both modes and is named in its row. From the very first push, the gate is only ever green or
 red for a reason someone can read in the record.
 
 ## What "done" looks like
@@ -208,9 +210,9 @@ red for a reason someone can read in the record.
 Every public function has stated intent, a claim set authored before its
 body, and a verdict for every claim from the real checker. The store and
 claims files are committed together, the gate is green in a mode you
-chose on purpose, and the badges report numbers a green field earned by
-design: implementation from tests, probes and proofs unioned, intent from
-docsync, clarity from what the claims pinned down.
+chose on purpose, and the three scores report what a green field earned by
+design: implementation coverage from tests, probes and proofs unioned,
+intent from docsync, clarity from what the claims pinned down.
 
 What you never have is the adoption backlog this method otherwise meets:
 undocumented contracts, unliftable cores, a store bolted on after the
