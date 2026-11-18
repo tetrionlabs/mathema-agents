@@ -281,7 +281,7 @@ implemented, not a regression, and it is worth saying out loud when it
 happens. And clarity reads 100 only when every source of uncertainty is
 settled by proof; anything left reads 99 at most. A call into a library
 the compendium does not model is unknowable from the caller's code, so no
-claim there reduces it, and a repository holding above 60 is doing well. Quote the ceiling beside the score, and read the two halves
+claim there reduces it. Quote the ceiling beside the score, and read the two halves
 separately: the gap up to the ceiling is the repository's work, while the
 ceiling itself rises as compendiums are added, which is the mechanism that
 lets knowledge about a library transfer to every repository calling it.

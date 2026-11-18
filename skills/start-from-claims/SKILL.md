@@ -176,8 +176,7 @@ proof; anything left, however small, reads 99 at most. A call into a
 library the compendium does not model is unknowable from your code, and no
 claim you write reduces it. So clarity is not expected to reach 100, and
 does not on anything real. 100 belongs to a pure function whose entire
-behaviour is known and claimed; a repository holding above 60 is doing
-well. Report the score with its ceiling so both halves are read as what
+behaviour is known and claimed. Report the score with its ceiling so both halves are read as what
 they are.
 
 Raising the ceiling is the compendium's job, not your code's. A

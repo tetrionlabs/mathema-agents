@@ -316,8 +316,7 @@ Hand-authoring that block is how a stale badge name survives.
 only when every source of uncertainty is settled by proof; anything left,
 however small, reads 99 at most. A call into a library the compendium does
 not model leaves some that no claim here can settle, so the ceiling sits
-below 100 until the compendium covers it, and above 60 a repository is
-doing well. A bare percentage invites someone to chase a number that does
+below 100 until the compendium covers it. A bare percentage invites someone to chase a number that does
 not exist, when the ceiling rises with compendium coverage, not with more
 claims here.
 
