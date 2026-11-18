@@ -34,8 +34,24 @@ say so and check the surface rather than trusting this document.
 ## What the gate fails on
 
 `verify` defaults to **strict**: a falsified claim, an unaccepted unknown,
-and an unverifiable (skipped) one all fail. `--lenient` still fails the
-first two and tolerates the third.
+and an unverifiable (skipped) one nobody accepted all fail. `--lenient`
+still fails the first two and tolerates the third.
+
+Accepted risk passes in both modes and is named in its row
+(`1 accepted-risk claim(s)`). A falsified claim is never accepted as risk.
+Every risk acceptance is still held to the project's acceptance policy at
+each verify.
+
+A claim keeps the verdict its latest run found. A move from the verdict
+before it is a **transition**, kept in the record with its kind and cause.
+An open transition acts on the gate by kind: `regressed` fails in both
+modes; `weakened` from `proven` to `holds` fails strict and warns under
+`--lenient`; a supported claim fallen to `unknown` or `skipped` fails in
+both modes until a person accepts the risk at the level it fell from;
+`strengthened` and `fixed` pass. `.mathema/meta/policy.yaml` can set the
+action per kind under `transitions:`. `invalidated` is not a claim verdict:
+it names a function that changed since its record, and the action on it is
+to reverify.
 
 Most repositories have surface the routes cannot reach, and those arrive as
 `skipped`. They are not decisions anyone owes. Say which mode you are
@@ -52,6 +68,7 @@ refuses.
 |---|---|
 | falsified | fix the code, `discovery`, `superseded` |
 | unknown, skipped | `risk`, `superseded`, `historical` |
+| a claim with an open transition | `--transition`, with no `--as`; on a fall to `unknown` or `skipped` it is a risk sign-off |
 | proven | nothing, a proof is its own acceptance |
 | a whole record after a merge | `reconciled`, no claim name |
 | a record whose function moved | `reconciled --from OLD_KEY`, keyed by the new name |
@@ -60,6 +77,36 @@ refuses.
 **There is no accepting a bug.** If the code is wrong, the code changes,
 and the counterexample replays until the claim proves. `--as risk` on a
 falsification is refused for exactly this reason.
+
+## A transition is a decision too
+
+When a claim has an open transition, the brief carries what the record
+keeps in `mathema.transitions`: the kind, the cause (`this function
+changed`, `a callee changed` or `nothing changed`), the date and commit,
+and for a move after a code change the triggers that fired and the roots
+of the moved chain. A regression or a fall to `unknown` with nothing
+changed means two runs disagree; say that, since there is no code change
+to point at.
+
+A person acknowledges it with `mathema accept KEY CLAIM --transition`,
+which records who and when. On a fall to `unknown` or `skipped` that
+command is a risk acceptance at the level the claim fell from, so the
+brief says what is no longer supported, and what the person is taking on
+by owning it. A `regressed` transition is a falsification: the options
+are the ones for a falsified claim, and acknowledging it does not make the
+gate pass while the claim is still falsified.
+
+## Accepted risk can expire
+
+If `.mathema/meta/policy.yaml` sets `accepted_risk_lifetime_days: N` under
+`acceptance:`, every risk acceptance written from then on records an
+`expires` date N days later. From that date an unknown claim fails again
+in both modes, and a skipped one fails strict and warns under `--lenient`,
+its line naming the date and the command that accepts it again. Without
+the key nothing expires, and evidence acceptances never expire. Accepting
+a risk again keeps the one it replaces in the claim's `acceptance_history`.
+Say in the brief whether a lifetime is set. A lifetime that is not a
+positive whole number stops `verify` and `accept` with exit 2.
 
 ## `discovery` or `superseded`
 
@@ -186,6 +233,16 @@ by sampling, `None` under an undeclared return type read as no value,
 Brief the person on every verdict that moved, with the rule beside it,
 before anything is accepted.
 
+A record written before 0.6.5 is re-stamped once by the first `verify`
+after upgrading: its functions are re-adjudicated under the trigger
+`record-format`, and a move found that way is a transition with the cause
+`recorded before 0.6.5, reverification needed`, never `this function
+changed`. The verdicts are the current engine's, so a regression found
+this way fails the gate like any other. Every acceptance in such a record
+(a risk, a discovery, a supersession) reads as stale afterwards and is
+given again with `mathema accept`: list them as decisions owed, and never
+answer them with `--as reconciled`.
+
 ## Order of operations
 
 Gather once (`pending_decisions`, its `intent-acceptance-new` rows
@@ -197,6 +254,12 @@ the acceptances, which describes a store that no longer exists, and running
 `badges` without refreshing coverage, which silently understates the
 implementation score (it unions test, probe and proof reach) or, with no
 coverage at all, re-derives reach and runs for many minutes.
+
+`mathema badges` and the MCP `badges` tool print a notice, write nothing
+and exit 0 unless `MATHEMA_BADGES=on` is set. The badge files come from
+`mathema-ci measure --out`; `MATHEMA_BADGES=on mathema badges --out` is the
+built-in writer, which a later release removes. A script that reads their
+output needs one or the other.
 
 ## Integrity, and the verb never to reach for
 
@@ -249,12 +312,13 @@ README pointing at the old name would otherwise serve a frozen number.
 **Start a README from `readme-snippet.md`**, written beside the badges.
 Hand-authoring that block is how a stale badge name survives.
 
-**Quote the clarity ceiling with the clarity score.** A call into a
-library the compendium does not model is unknowable from this code, so
-clarity tops out below 100 by design; 100 belongs to a pure function whose
-entire behaviour is known and claimed, and above 60 a repository is doing
-well. A bare percentage invites someone to chase a number that does not
-exist, when the ceiling rises with compendium coverage, not with more
+**Quote the clarity ceiling with the clarity score.** Clarity reads 100
+only when every source of uncertainty is settled by proof; anything left,
+however small, reads 99 at most. A call into a library the compendium does
+not model leaves some that no claim here can settle, so the ceiling sits
+below 100 until the compendium covers it, and above 60 a repository is
+doing well. A bare percentage invites someone to chase a number that does
+not exist, when the ceiling rises with compendium coverage, not with more
 claims here.
 
 **Do not claim a falsification feeds clarity.** A row retired into
