@@ -385,7 +385,8 @@ counterexamples, carried over from Stage 5), and how many could not be
 evaluated and why. Unclaimed behavior is not neutral: it's a degree of
 freedom nobody checked, and it's fine to say so explicitly.
 
-Reporting is where your part ends. A falsified or unknown claim leaves a
+Reporting is where your part ends. A falsified or unknown claim, or one
+whose verdict moved since its earlier run (a transition), leaves a
 decision owed to a person, which they record with `mathema accept`, and
 **you never run that command**. Preparing those decisions well, with the
 witness, the legal verbs and a pre-adjudicated correction, is the
