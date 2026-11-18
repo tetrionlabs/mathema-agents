@@ -87,7 +87,8 @@ cost, and the judgement calls.
 - **Diagnosing.** `reason_code` turns a blocker into its meaning and remedy.
 - **Measuring.** `implementation_coverage` gives per-function coverage
   **without running the suite** (a line counts as covered by a test, a
-  probe, or a proof, unioned); `badges` rolls the three health numbers up.
+  probe, or a proof, unioned); `badges` rolls the three scores up, and is off
+  unless `MATHEMA_BADGES=on` is set in the server's environment.
 - **The human boundary.** `pending_decisions` lists what a person owes;
   `lock_target` pins a form hash so `verify` refuses a changed body
   (locking is the safe direction, so an agent may do it, and there is
@@ -245,18 +246,20 @@ which symbols each docstring omits, so the writing is mechanical and the
 docsync mean moves sharply in one focused pass. It is cheaper than the
 claim, makes the claim obvious, and is the part a checker can never supply.
 
-## The three badges, and what each asks
+## The three scores, and what each asks
 
-`badges` emits three numbers over a target set, plus `overall`. They are
-not three views of one thing:
+`badges` emits three scores over a target set, each 0 to 100%, plus
+`overall`. Unless `MATHEMA_BADGES=on` is set it scores nothing and returns
+only a notice saying where the numbers come from (`mathema-ci measure
+--out`). The three are not views of one thing:
 
-| badge | the question | how it rolls up |
+| score | the question | how it rolls up |
 |---|---|---|
 | **implementation** | is this line reached by anything current? | raw line ratio |
 | **intent** | is what this code is for written down? | centrality-weighted docsync |
 | **clarity** | how much is *known* about the behaviour? | centrality-weighted, from verified claims |
 
-**Implementation** is test coverage generalised: a test, a probe or a
+**Implementation** (implementation coverage) is test coverage generalised: a test, a probe or a
 proof all count as reaching a line, unioned. It says nothing about how well
 anything is known. **Intent** is the docsync score, the cheapest to move
 and usually the first worth moving, because a claim needs a stated contract
@@ -275,11 +278,10 @@ Two things to state before anyone chases it. A claim **retired into
 `discoveries:` is history and stops counting**, so accepting a
 falsification as a discovery can lower clarity; that is the metric as
 implemented, not a regression, and it is worth saying out loud when it
-happens. And clarity **tops out below 100 by design**: a call into a
-library the compendium does not model is unknowable from the caller's
-code, so no claim there reduces it. 100 belongs to a pure function whose
-entire behaviour is known and claimed, and a repository holding above 60
-is doing well. Quote the ceiling beside the score, and read the two halves
+happens. And clarity reads 100 only when every source of uncertainty is
+settled by proof; anything left reads 99 at most. A call into a library
+the compendium does not model is unknowable from the caller's code, so no
+claim there reduces it, and a repository holding above 60 is doing well. Quote the ceiling beside the score, and read the two halves
 separately: the gap up to the ceiling is the repository's work, while the
 ceiling itself rises as compendiums are added, which is the mechanism that
 lets knowledge about a library transfer to every repository calling it.
@@ -289,14 +291,19 @@ graph, so a core function counts for more than a leaf; implementation stays
 a raw ratio. A `null` clarity on a row means the **source is unavailable**
 (a builtin or C extension), so the row drops out of the roll-up; it is not
 a zero, and a function with no claims scores a low baseline rather than
-zero. `overall` is the **fraction of the frame the triangle shades**:
-clarity is the apex height and implementation and intent the base, so it is
-zero whenever clarity is zero and rises as you raise all three. Diff it
-across commits rather than reading it as a grade.
+zero. `overall` is the area spanned by all three scores: the share of the
+`100/100/100` frame the triangle fills, `(ab + bc + ca) / 3` on the 0 to 1
+fractions. It is 100 when all three are 100, s squared when all three are
+s, and one empty score leaves a third of the product of the other two.
+Diff it across commits rather than reading it as a grade.
 
 **Publishing them.** The `badges` tool gives the numbers to reason about;
-to ship them, the CLI writes the artifacts to the standard
-`.mathema/badges/`: `mathema badges --out .mathema/badges/` emits
+to ship them, `mathema-ci measure --out` writes the artifacts, and
+`MATHEMA_BADGES=on mathema badges --out` is the built-in writer, which a
+later release removes. Without the variable `mathema badges` prints a
+notice, writes nothing and exits 0. The built-in writer puts them in the
+standard `.mathema/badges/`: `MATHEMA_BADGES=on mathema badges --out
+.mathema/badges/` emits
 `triangle.svg` and `triangle.txt`, the `implementation.json` /
 `intent.json` / `clarity.json` shields.io endpoints, `snapshot.json` for a
 CI area-delta comment, and `readme-snippet.md`, a paste-ready block with
@@ -353,6 +360,14 @@ or the claim is wrong is the human's; gathering the witness, deriving which
 verbs are legal, drafting and pre-adjudicating a correction, and printing
 the command are yours. When a repository has falsified or unknown claims
 waiting on a person, that is the `clear-the-gate` skill.
+
+A claim keeps the verdict its latest run found. A move from its earlier
+verdict is a **transition** (`regressed`, `weakened`, `strengthened` or
+`fixed`) with a cause, kept in the record, and an open one can fail the
+gate until a person acknowledges it with `mathema accept KEY CLAIM
+--transition`, which you never run. `invalidated` names a function that
+changed since its record, not a claim's verdict. Accepted risk passes
+`verify` in strict and lenient mode and is named in its row.
 
 ## `is_defined` reads two ways
 
@@ -583,6 +598,21 @@ skill, Stage 4, for the longer form.
   (a domain key that matches no parameter, a string bound with a hole),
   sometimes with a subroute on the verdict (`skipped:misspecified`), and
   text output prints the row as `unknown` with that reason.
+- **Annotate a sequence parameter as a sequence.** A plain domain on a
+  parameter (a finite set, or an interval with no `^n`) binds the value
+  itself. It is read as the domain of each element only for a parameter
+  whose annotation or runtime type states a sequence (`list`, `tuple`,
+  `Sequence[float]`, `np.ndarray`, `pd.Series`, a `Vec` marker, a
+  claims-file `runtime_types:` entry), so write `xs: list`.
+- **A decorator written as a class is read through only when it hands
+  over unchanged.** A function wrapped that way is adjudicated as the
+  wrapped function when the instance's `__call__` passes its arguments on
+  and returns the result unchanged; otherwise every claim on it is
+  `skipped` with that reason.
+- **An interval-arithmetic disproof needs a reproduction.** Such a
+  disproof is `falsified` only when a run of the function on the
+  witness's exact values reproduces it; otherwise the claim is `unknown`
+  and the certificate stays in the note.
 - **Give a dict parameter a shape.** A bare `dict` is not drawn as a dict,
   so its claims fail on the wrong type; annotate it with a TypedDict (or
   name a JSON Schema, `L[app.schemas.ORDER]`) and it is drawn and lifted
