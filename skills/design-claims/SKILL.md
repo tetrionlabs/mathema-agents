@@ -31,7 +31,7 @@ before you report anything about it. If you cannot run the checker (no
 implementation available, no test harness), say that plainly instead of
 asserting a verdict.
 
-**Written against mathema 0.6.6** (`>=0.6.6,<0.7`). Tool names, the verdict and
+**Written against mathema 0.6.6.2** (`>=0.6.6.2,<0.7`). Tool names, the verdict and
 acceptance vocabularies, the claim grammar and the badge artifacts all move
 between minor versions. If `mathema --version` reports a different line,
 say so and check the surface rather than trusting this document.
