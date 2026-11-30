@@ -340,6 +340,15 @@ without the tests); `potential` is what a test re-run would reclaim; and
 `test_stale` flags a report predating the source, excluded from the score
 rather than silently trusted.
 
+Since 0.6.6.1 the probe half counts only the lines reached by the probes of
+claims included for that function (in a claims file, its docstring or a
+decorator, or a suggestion accepted as evidence). A function with no such
+claim is not run while it is scored, and the built-in checks run only for a
+function with a written claim or a mathema type marker
+(`MATHEMA_BUILTIN_CHECKS=on` runs them for every function, `off` for none).
+So code with neither tests nor claims reads lower than it did under 0.6.6;
+say that when a score drops across the upgrade (`CHANGELOG.md`, 0.6.6.1).
+
 ## Locking, and the acceptance PIN
 
 **`lock_target` pins a form hash.** After it, `verify` refuses to
@@ -407,9 +416,13 @@ and **shrinks any unguarded crash to a minimal witness**, on the
 `probe:minimal_example` route. A deliberate `ValueError` holds; an
 `IndexError` or `KeyError` from unvalidated input falsifies, and the
 witness says whether it lies inside or outside the language. The derive
-half declines a string except over a finite language. Choosing the
-language, record schemas by dotted path, paths and `| {absent}` are in
-the `design-claims` skill, Stage 1.
+half declines a string except over a finite language, or for a function
+read as a pattern validator, which 0.6.6.2 decides on the solver route; such
+a proof lists the language's definition as `assumed`, and its outline says
+how many values the comparison skipped. A claim whose every variable is a
+text has no `[float]` companion row. Choosing the language, the adaptors and
+what each refuses, narrowing, and reading a row that names a shape are in
+the `use-mathema-language` skill.
 
 ## Claims compound, so build the base and then spend it
 
@@ -598,6 +611,15 @@ skill, Stage 4, for the longer form.
   (a domain key that matches no parameter, a string bound with a hole),
   sometimes with a subroute on the verdict (`skipped:misspecified`), and
   text output prints the row as `unknown` with that reason.
+- **A container is never its element.** `f(x) == 0` over a returned list,
+  array or Series is falsified, 0 included, and an ordering over an empty
+  value does not hold. The note offers corrections (the element, the
+  whole, a narrowed domain), each adjudicated before it is given; use one
+  rather than re-guessing (`docs/verdicts.md`, "Shapes").
+- **A function that writes, deletes or sends gets no probed claims.** A
+  claim still runs its function on values drawn from its domain
+  (`CHANGELOG.md`, 0.6.6.2, "Known limits"), so claim the pure core it
+  calls.
 - **Annotate a sequence parameter as a sequence.** A plain domain on a
   parameter (a finite set, or an interval with no `^n`) binds the value
   itself. It is read as the domain of each element only for a parameter
