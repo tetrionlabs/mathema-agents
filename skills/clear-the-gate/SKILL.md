@@ -138,6 +138,13 @@ Never propose a correction you have not run. Check the grammar with
 `parse_claim` (executes nothing), then adjudicate with in-process
 `check()`, which writes nothing. Put the result in the brief.
 
+A claim that fails on a shape (a container against a number, an ordering
+over an empty value) already carries corrections in its note: the
+element, the whole, or a narrowed domain, each adjudicated before it is
+given. Offer those first, and say which reading each one takes
+(`docs/verdicts.md`, "Shapes"). A claim read back from a record gives
+none, since its domain is stored apart from its law.
+
 Without `--corrected`, mathema offers a mechanical inverse only when one is
 sound and holds, and refuses to invent one from a chained comparison, an
 `assuming` premise, a `let` section, an outcome clause or a negated form.
@@ -243,6 +250,26 @@ this way fails the gate like any other. Every acceptance in such a record
 given again with `mathema accept`: list them as decisions owed, and never
 answer them with `--as reconciled`.
 
+0.6.4 moved some verdicts once, each by a rule in `docs/verdicts.md`,
+"Shapes": a container compared with a number by `==` or `~=` is
+falsified, 0 included; an ordering over an empty value does not hold; one
+dimension fixed to two sizes is `skipped:misspecified`; and a premise
+pinning a whole vector to a value (`assuming x == 0`) reads `unknown`
+until it is read. Brief each such move with its rule, and with the
+correction the note offers.
+
+0.6.6.2 checks every record again once: a record stores the rules it was
+written under, and one written earlier is re-adjudicated by the next
+`verify`, then fresh. A claim whose stored text this release writes
+differently (a string literal, a negated relation) is re-recorded with a
+note, never a supersession. Where an earlier release wrote one stored
+text for two different claims, `verify` reports it as ambiguous, names
+both readings, and checks the claim as written; if the claim was edited,
+`--as superseded` is the person's command, so brief it like any other
+decision. A risk accepted on a claim a later check proves or finds
+holding stays in the record as history and is no longer counted as
+accepted risk (`CHANGELOG.md`, 0.6.6.2).
+
 ## Order of operations
 
 Gather once (`pending_decisions`, its `intent-acceptance-new` rows
@@ -260,6 +287,12 @@ and exit 0 unless `MATHEMA_BADGES=on` is set. The badge files come from
 `mathema-ci measure --out`; `MATHEMA_BADGES=on mathema badges --out` is the
 built-in writer, which a later release removes. A script that reads their
 output needs one or the other.
+
+From 0.6.6.1 implementation counts only the lines reached by the probes of
+claims included for a function, so code with neither tests nor claims
+reads lower than it did under 0.6.6. A drop across that upgrade is the
+measure changing, not the code; say so in the report (`CHANGELOG.md`,
+0.6.6.1).
 
 ## Integrity, and the verb never to reach for
 
@@ -332,5 +365,14 @@ regenerated after the acceptances and provably match the store, which
 `git diff --exit-code .mathema/badges/` shows. Nothing was pushed unasked.
 
 Then report what stayed open: the claims still skipped, the clarity
-ceiling, the risks a human chose to carry. A green gate with unstated gaps
+ceiling, the risks a human chose to carry, any proof that rests on an
+`assumed` language definition with values skipped, and any risk whose
+acceptance has an `expires` date.
+
+Two known limits of 0.6.6.2 belong in that report where they apply
+(`CHANGELOG.md`, 0.6.6.2, "Known limits"): in a few narrow cases a result
+is reported at a higher level than its evidence supports, each described
+in the issue tracker (#120 to #132); and a claim still runs its function
+on values drawn from its domain, so a function that writes, deletes or
+sends should not carry claims that are probed. A green gate with unstated gaps
 is worth less than a green gate whose gaps are written down.
