@@ -80,7 +80,10 @@ Write the signatures next, bodies as bare `raise NotImplementedError`
 stubs, and author the claim set for each function as if the function
 worked. This is the specification's formal half. Walk the concept
 families as a checklist (`design-claims`, Stage 1) and write each law in
-the authoring YAML.
+the authoring YAML. With no body to trace, a claim can only say what must
+be true: the domain, a closed form or a property only one function has,
+the inputs that raise, and points only as anchors
+(`design-claims`, "Write what must be true").
 
 Everything about a claim except its verdict can be settled with no body:
 
@@ -115,7 +118,11 @@ instead of having it retrofitted:
   the domain is a finite set, declared rather than discovered. A bare
   `str` only where input is genuinely open, and then state its language
   (`L[unicode, len <= 80]`, or `Annotated[str, MaxLen(80)]`, which infers
-  it).
+  it); the `use-mathema-language` skill covers choosing one.
+- **Mark every function you mean to check.** The built-in checks run only
+  for a function with a written claim or a mathema type marker
+  (`CHANGELOG.md`, 0.6.6.1), so an unmarked, unclaimed function gets no
+  rows at all.
 - **Records get a schema**: a pydantic model, dataclass, TypedDict or
   table at module level, so a claim names it as `L[pkg.mod.Model]` and
   derive can prove over its numeric fields.
@@ -155,7 +162,10 @@ are *proved* rather than sampled, which no adoption can retrofit cheaply.
 - **Pure scalar cores, effects at the edges.** The mathematical heart of
   each computation is its own small pure function of scalars; I/O,
   plotting, batching and state live in wrappers. The core lifts and its
-  claims can come back `proven`; the wrapper's claims are relational.
+  claims can come back `proven`; the wrapper's claims are relational. A
+  claim runs its function on values drawn from its domain, so a wrapper
+  that writes, deletes or sends carries no probed claims
+  (`CHANGELOG.md`, 0.6.6.2, "Known limits").
 - **No defensive coercion inside a core.** A `clip`/`asarray` at the top
   of a numeric function is what turns a provable identity into a sampled
   one. Coerce in the wrapper, keep the core exact.
