@@ -133,12 +133,19 @@ cost, and the judgement calls.
    as `UnitInterval` earned a bound that falsified at `(2, 0) -> 2.0`,
    because the function is bounded only where its inputs are. State the
    bound over the domain callers actually pass instead.
-6. **`parse_claim(statement, target=...)` for anything you will keep.**
+6. **Write each claim to what must be true**, by the rules in
+   `design-claims` ("Write what must be true"): purpose, domain and
+   premises, a known form where one exists, which inputs raise what,
+   points only on a finite domain or as anchors, no tautology, the claim
+   that rules out the most wrong functions, and a language, `L[...]`, for
+   every text, JSON, record, path, format or tree input. Those rules are
+   provisional: one measured pass on one real target.
+7. **`parse_claim(statement, target=...)` for anything you will keep.**
    Always pass the target: without it only grammar is checked; with it the
    parameter names and arity are checked against the real signature, the
    commonest authoring mistake. `adjudicate_target` lints internally too,
    so this is about catching the error before it reaches a file.
-7. **Write the claims into a file, then adjudicate.** Declared claims live
+8. **Write the claims into a file, then adjudicate.** Declared claims live
    in `claims/*.claims.yaml` keyed by dotted function name; you write the
    file so the claims land in a diff a human reviews, and mathema never
    edits the repository on your behalf. **Both `claims/` and `.mathema/`
@@ -160,15 +167,15 @@ cost, and the judgement calls.
    `references:` on the entry for links, and tags as `meta: {concepts:
    [...]}` on the entry. Prefer `note:` to a YAML comment, which does not
    survive a rewrite of the file.
-8. **`adjudicate_targets` for a pass; reach for the batch far more than
+9. **`adjudicate_targets` for a pass; reach for the batch far more than
    feels natural.** It returns column-oriented rows across every target in
    one round trip with the gate applied once. Fewer, larger calls are
    cheaper and keep a whole module's verdicts in front of you at once,
    which is where the pattern in them becomes visible.
-9. **`implementation_coverage` to see what is still unevidenced.** It does
-   not run the suite, so call it whenever you want to know where to go
-   next; each row's `remedy` names the single most useful action.
-10. **`pending_decisions` last**, and hand what it returns to a person.
+10. **`implementation_coverage` to see what is still unevidenced.** It does
+    not run the suite, so call it whenever you want to know where to go
+    next; each row's `remedy` names the single most useful action.
+11. **`pending_decisions` last**, and hand what it returns to a person.
     A `moved` row is a record whose function moved: its detail carries
     the rename command a person runs.
 
@@ -420,7 +427,10 @@ half declines a string except over a finite language, or for a function
 read as a pattern validator, which 0.6.6.2 decides on the solver route; such
 a proof lists the language's definition as `assumed`, and its outline says
 how many values the comparison skipped. A claim whose every variable is a
-text has no `[float]` companion row. Choosing the language, the adaptors and
+text has no `[float]` companion row. Draw every text, JSON, record, path,
+format or tree parameter from its language rather than a few strings you
+picked: measured once on one real module, that moved claims onto a
+language from 2% to 60% of the set. Choosing the language, the adaptors and
 what each refuses, narrowing, and reading a row that names a shape are in
 the `use-mathema-language` skill.
 
