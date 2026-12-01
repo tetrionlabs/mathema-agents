@@ -232,18 +232,25 @@ one in front of you. Work through these in order.
    `tutorial-choosing-inputs.md`, `json.md`, `catalogue.md`, `text.md`,
    `formats.md`.
 
-**These rules are provisional.** They were measured once, on one real
-module (one that reads JSON, base64 text and short identifiers) and on a
-small numeric suite, against the same work done without them. On the
-real module the share of claims drawn over a language rose from 2% to
-60%, the share that were single points fell from 0.91 to 0.38, and
-claims true of any function fell from 6.5% to none; on the numeric suite
-every seeded defect was still caught. A block of numeric examples
-beside the rules, and a step naming each property before writing it,
-added nothing measurable on the numeric suite, so neither is part of
-them. Whether the rules
-make claims stronger (reject more wrong versions of a function) is not
-yet measured. One pass on one real target: expect them to change.
+**These rules are provisional.** They have been measured once each on
+two real modules, with two models, and on a small numeric suite, against
+the same work done without them. What held on both real modules: no
+claim true of any function (6.5% and 11% of claims before, none after),
+and no more refuted claims (3 and 3 on one, 19 and 5 on the other). What
+held on one only:
+on a module that reads JSON, base64 text and short identifiers, the share
+of claims drawn over a language rose from 2% to 60% and the share that
+were single points fell from 0.91 to 0.38; on the other module, whose
+inputs are records of its own types, neither moved (single points 0.82
+before, 0.92 after; language claims 11% before, 8% after, all refuted
+because the drawn records did not fit the function's types). So rules 5
+and 8 are not yet shown to change what gets written in general. On the
+numeric suite every seeded defect was still caught. A block of numeric
+examples beside the rules, and a step naming each property before
+writing it, added nothing measurable there, so neither is part of them.
+Whether the rules make claims stronger (reject more wrong versions of a
+function) is not yet measured. One pass per module: expect them to
+change.
 
 Worked examples of rules 3 to 8 over languages, each parsed by mathema
 0.6.6.2 with mathema-language 0.4.2 and adjudicated against a small

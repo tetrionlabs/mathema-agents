@@ -32,11 +32,14 @@ be true"): where an input is text, JSON, a record, a path, a format or a
 tree, draw it from its language, never from a number range or a few
 strings you picked, narrow only as the callers do, and over it state what
 the result admits, that members answer and non-members are refused, round
-trips, and inclusion where the grammar can say it. Measured once, on one
-real module that reads JSON and text, it moved the share of claims drawn
-over a language from 2% to 60% and cut the share that were single
-points from 0.91 to 0.38. That is one pass on one real target, so treat it as provisional;
-whether it makes claims stronger is not yet measured.
+trips, and inclusion where the grammar can say it. It has been measured
+once each on two real modules, with two models. On a module that reads
+JSON and text it moved the share of claims drawn over a language from 2%
+to 60% and cut the share that were single points from 0.91 to 0.38. On a
+module whose inputs are records of its own types it did not: language
+claims went from 11% to 8%, all refuted because the drawn records did
+not fit the function's types, and single points did not fall. Treat it
+as provisional; whether it makes claims stronger is not yet measured.
 
 ## Choose the language from what the caller passes
 

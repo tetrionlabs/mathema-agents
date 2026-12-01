@@ -139,7 +139,8 @@ cost, and the judgement calls.
    points only on a finite domain or as anchors, no tautology, the claim
    that rules out the most wrong functions, and a language, `L[...]`, for
    every text, JSON, record, path, format or tree input. Those rules are
-   provisional: one measured pass on one real target.
+   provisional: measured once each on two real modules (see the note in
+   `design-claims`).
 7. **`parse_claim(statement, target=...)` for anything you will keep.**
    Always pass the target: without it only grammar is checked; with it the
    parameter names and arity are checked against the real signature, the
@@ -429,8 +430,9 @@ a proof lists the language's definition as `assumed`, and its outline says
 how many values the comparison skipped. A claim whose every variable is a
 text has no `[float]` companion row. Draw every text, JSON, record, path,
 format or tree parameter from its language rather than a few strings you
-picked: measured once on one real module, that moved claims onto a
-language from 2% to 60% of the set. Choosing the language, the adaptors and
+picked. Measured once on one real module that reads JSON and text, that
+moved claims onto a language from 2% to 60% of the set; on a second
+module, whose inputs are records of its own types, it did not. Choosing the language, the adaptors and
 what each refuses, narrowing, and reading a row that names a shape are in
 the `use-mathema-language` skill.
 

@@ -88,8 +88,9 @@ property only one function has, or every case of a finite domain), which
 inputs raise what, points only on a finite domain or as anchors, no
 tautology, the claim that rules out the most wrong functions, and every
 text, JSON, record, path, format or tree input drawn from its language.
-Those rules are provisional, measured once on one real target (see the
-note under them).
+Those rules are provisional: measured once each on two real modules with
+two models, only the no-tautology rule held on both (see the note under
+them).
 
 Everything about a claim except its verdict can be settled with no body:
 
