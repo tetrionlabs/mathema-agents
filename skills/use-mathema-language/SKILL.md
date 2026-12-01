@@ -27,6 +27,17 @@ below move between those. Check the installed version before trusting this
 page. Pages cited as `language/...` are in mathema-language's `docs/`, and
 `docs/...` in mathema's.
 
+The rule this skill serves is rule 8 of `design-claims` ("Write what must
+be true"): where an input is text, JSON, a record, a path, a format or a
+tree, draw it from its language, never from a number range or a few
+strings you picked, narrow only as the callers do, and over it state what
+the result admits, that members answer and non-members are refused, round
+trips, and inclusion where the grammar can say it. Measured once, on one
+real module that reads JSON and text, it moved the share of claims drawn
+over a language from 2% to 60% and cut the share that were single
+points from 0.91 to 0.38. That is one pass on one real target, so treat it as provisional;
+whether it makes claims stronger is not yet measured.
+
 ## Choose the language from what the caller passes
 
 Start from what the function is actually given, not from what makes the
@@ -106,6 +117,31 @@ witness says so.
 Expect `holds` for text, `proven` over a finite set, for a function read
 as a pattern validator, for a record claim over numeric fields (and text
 read only through `len`), and for a fold over a tree under a depth bound.
+
+### Worked examples, with what came back
+
+Each claim below was parsed by mathema 0.6.6.2 with mathema-language 0.4.2
+and adjudicated against a small implementation of the function named.
+
+| function | claim | verdict |
+|---|---|---|
+| canonical JSON serialiser | `let loads = json.loads, for s in L[json, depth <= 6], loads(f(s)) == loads(s)` | falsified at `'NaN'`: a NaN equals nothing; whether to refuse it is a person's call |
+| canonical JSON serialiser | `for s in L[json, depth <= 6], f(f(s)) == f(s)` | holds |
+| canonical JSON serialiser | `for s in L[json, depth <= 6], f(s) in L[json]` | holds |
+| canonical JSON serialiser | `for s in L[json], excluded_outside_domain(s)` | holds: `json.loads` refuses what is not JSON |
+| canonical JSON serialiser | `for s in L[json, depth <= 6], is_language_defined(s)` | falsified: a deeper document is accepted, and a narrowed language expects its non-members refused; claim the depth only where the code enforces it |
+| name normaliser (NFKC, casefold) | `for s in L[unicode], f(f(s)) == f(s)` | holds |
+| name normaliser | `let nfkc = mathema_language.text.nfkc, for s in L[unicode], f(nfkc(s)) == f(s)` | holds |
+| slug membership check | `for s in L[slug], f(s) == True`, with the anchor `f("Not a slug") == False` beside it | holds, both |
+| signature check, no keys | `for signature in L[unicode], raises(f({}, signature), SignatureError)` | holds: the refusal is the function's own error, never a decoding error from inside it |
+| fingerprint, `"fp-"` and 16 hex digits | `for s in L[unicode], f(s) in L[slug]` | holds when it encodes with `surrogatepass`; falsified at a lone surrogate with plain `utf-8` |
+| fingerprint | `for s in L[unicode], is_language_defined(s)` | the same: holds with `surrogatepass`, falsified at `'\ud800'` with `UnicodeEncodeError` with plain `utf-8`, since a lone surrogate is a member of `L[unicode]` |
+
+A predicate such as the slug check answers `False` rather than refusing,
+so `excluded_outside_domain` does not suit it; state its members and
+anchor a non-member. A quantified variable must be one of the function's
+parameter names (`signature`, not `s`), which `parse_claim` with a
+`target` catches.
 
 ## What each adaptor reads, and what it refuses
 
