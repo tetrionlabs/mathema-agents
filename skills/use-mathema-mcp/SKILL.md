@@ -29,7 +29,7 @@ claim and an implementation disagree; it does not say which is wrong. That
 turns on intent, not evidence, which is why there is no accept tool and why
 `pending_decisions` can only tell you a decision is owed.
 
-**Written against mathema 0.6.3** (`>=0.6.3,<0.7`). Tool names, the verdict and
+**Written against mathema 0.6.6.2** (`>=0.6.6.2,<0.7`). Tool names, the verdict and
 acceptance vocabularies, the claim grammar and the badge artifacts all move
 between minor versions. If `mathema --version` reports a different line,
 say so and check the surface rather than trusting this document.
@@ -87,7 +87,8 @@ cost, and the judgement calls.
 - **Diagnosing.** `reason_code` turns a blocker into its meaning and remedy.
 - **Measuring.** `implementation_coverage` gives per-function coverage
   **without running the suite** (a line counts as covered by a test, a
-  probe, or a proof, unioned); `badges` rolls the three health numbers up.
+  probe, or a proof, unioned); `badges` rolls the three scores up, and is off
+  unless `MATHEMA_BADGES=on` is set in the server's environment.
 - **The human boundary.** `pending_decisions` lists what a person owes;
   `lock_target` pins a form hash so `verify` refuses a changed body
   (locking is the safe direction, so an agent may do it, and there is
@@ -132,12 +133,20 @@ cost, and the judgement calls.
    as `UnitInterval` earned a bound that falsified at `(2, 0) -> 2.0`,
    because the function is bounded only where its inputs are. State the
    bound over the domain callers actually pass instead.
-6. **`parse_claim(statement, target=...)` for anything you will keep.**
+6. **Write each claim to what must be true**, by the rules in
+   `design-claims` ("Write what must be true"): purpose, domain and
+   premises, a known form where one exists, which inputs raise what,
+   points only on a finite domain or as anchors, no tautology, the claim
+   that rules out the most wrong functions, and a language, `L[...]`, for
+   every text, JSON, record, path, format or tree input. Those rules are
+   provisional: measured once each on two real modules (see the note in
+   `design-claims`).
+7. **`parse_claim(statement, target=...)` for anything you will keep.**
    Always pass the target: without it only grammar is checked; with it the
    parameter names and arity are checked against the real signature, the
    commonest authoring mistake. `adjudicate_target` lints internally too,
    so this is about catching the error before it reaches a file.
-7. **Write the claims into a file, then adjudicate.** Declared claims live
+8. **Write the claims into a file, then adjudicate.** Declared claims live
    in `claims/*.claims.yaml` keyed by dotted function name; you write the
    file so the claims land in a diff a human reviews, and mathema never
    edits the repository on your behalf. **Both `claims/` and `.mathema/`
@@ -159,15 +168,15 @@ cost, and the judgement calls.
    `references:` on the entry for links, and tags as `meta: {concepts:
    [...]}` on the entry. Prefer `note:` to a YAML comment, which does not
    survive a rewrite of the file.
-8. **`adjudicate_targets` for a pass; reach for the batch far more than
+9. **`adjudicate_targets` for a pass; reach for the batch far more than
    feels natural.** It returns column-oriented rows across every target in
    one round trip with the gate applied once. Fewer, larger calls are
    cheaper and keep a whole module's verdicts in front of you at once,
    which is where the pattern in them becomes visible.
-9. **`implementation_coverage` to see what is still unevidenced.** It does
-   not run the suite, so call it whenever you want to know where to go
-   next; each row's `remedy` names the single most useful action.
-10. **`pending_decisions` last**, and hand what it returns to a person.
+10. **`implementation_coverage` to see what is still unevidenced.** It does
+    not run the suite, so call it whenever you want to know where to go
+    next; each row's `remedy` names the single most useful action.
+11. **`pending_decisions` last**, and hand what it returns to a person.
     A `moved` row is a record whose function moved: its detail carries
     the rename command a person runs.
 
@@ -245,18 +254,20 @@ which symbols each docstring omits, so the writing is mechanical and the
 docsync mean moves sharply in one focused pass. It is cheaper than the
 claim, makes the claim obvious, and is the part a checker can never supply.
 
-## The three badges, and what each asks
+## The three scores, and what each asks
 
-`badges` emits three numbers over a target set, plus `overall`. They are
-not three views of one thing:
+`badges` emits three scores over a target set, each 0 to 100%, plus
+`overall`. Unless `MATHEMA_BADGES=on` is set it scores nothing and returns
+only a notice saying where the numbers come from (`mathema-ci measure
+--out`). The three are not views of one thing:
 
-| badge | the question | how it rolls up |
+| score | the question | how it rolls up |
 |---|---|---|
 | **implementation** | is this line reached by anything current? | raw line ratio |
 | **intent** | is what this code is for written down? | centrality-weighted docsync |
 | **clarity** | how much is *known* about the behaviour? | centrality-weighted, from verified claims |
 
-**Implementation** is test coverage generalised: a test, a probe or a
+**Implementation** (implementation coverage) is test coverage generalised: a test, a probe or a
 proof all count as reaching a line, unioned. It says nothing about how well
 anything is known. **Intent** is the docsync score, the cheapest to move
 and usually the first worth moving, because a claim needs a stated contract
@@ -275,11 +286,10 @@ Two things to state before anyone chases it. A claim **retired into
 `discoveries:` is history and stops counting**, so accepting a
 falsification as a discovery can lower clarity; that is the metric as
 implemented, not a regression, and it is worth saying out loud when it
-happens. And clarity **tops out below 100 by design**: a call into a
-library the compendium does not model is unknowable from the caller's
-code, so no claim there reduces it. 100 belongs to a pure function whose
-entire behaviour is known and claimed, and a repository holding above 60
-is doing well. Quote the ceiling beside the score, and read the two halves
+happens. And clarity reads 100 only when every source of uncertainty is
+settled by proof; anything left reads 99 at most. A call into a library
+the compendium does not model is unknowable from the caller's code, so no
+claim there reduces it. Quote the ceiling beside the score, and read the two halves
 separately: the gap up to the ceiling is the repository's work, while the
 ceiling itself rises as compendiums are added, which is the mechanism that
 lets knowledge about a library transfer to every repository calling it.
@@ -289,14 +299,19 @@ graph, so a core function counts for more than a leaf; implementation stays
 a raw ratio. A `null` clarity on a row means the **source is unavailable**
 (a builtin or C extension), so the row drops out of the roll-up; it is not
 a zero, and a function with no claims scores a low baseline rather than
-zero. `overall` is the **fraction of the frame the triangle shades**:
-clarity is the apex height and implementation and intent the base, so it is
-zero whenever clarity is zero and rises as you raise all three. Diff it
-across commits rather than reading it as a grade.
+zero. `overall` is the area spanned by all three scores: the share of the
+`100/100/100` frame the triangle fills, `(ab + bc + ca) / 3` on the 0 to 1
+fractions. It is 100 when all three are 100, s squared when all three are
+s, and one empty score leaves a third of the product of the other two.
+Diff it across commits rather than reading it as a grade.
 
 **Publishing them.** The `badges` tool gives the numbers to reason about;
-to ship them, the CLI writes the artifacts to the standard
-`.mathema/badges/`: `mathema badges --out .mathema/badges/` emits
+to ship them, `mathema-ci measure --out` writes the artifacts, and
+`MATHEMA_BADGES=on mathema badges --out` is the built-in writer, which a
+later release removes. Without the variable `mathema badges` prints a
+notice, writes nothing and exits 0. The built-in writer puts them in the
+standard `.mathema/badges/`: `MATHEMA_BADGES=on mathema badges --out
+.mathema/badges/` emits
 `triangle.svg` and `triangle.txt`, the `implementation.json` /
 `intent.json` / `clarity.json` shields.io endpoints, `snapshot.json` for a
 CI area-delta comment, and `readme-snippet.md`, a paste-ready block with
@@ -333,6 +348,15 @@ without the tests); `potential` is what a test re-run would reclaim; and
 `test_stale` flags a report predating the source, excluded from the score
 rather than silently trusted.
 
+Since 0.6.6.1 the probe half counts only the lines reached by the probes of
+claims included for that function (in a claims file, its docstring or a
+decorator, or a suggestion accepted as evidence). A function with no such
+claim is not run while it is scored, and the built-in checks run only for a
+function with a written claim or a mathema type marker
+(`MATHEMA_BUILTIN_CHECKS=on` runs them for every function, `off` for none).
+So code with neither tests nor claims reads lower than it did under 0.6.6;
+say that when a score drops across the upgrade (`CHANGELOG.md`, 0.6.6.1).
+
 ## Locking, and the acceptance PIN
 
 **`lock_target` pins a form hash.** After it, `verify` refuses to
@@ -353,6 +377,14 @@ or the claim is wrong is the human's; gathering the witness, deriving which
 verbs are legal, drafting and pre-adjudicating a correction, and printing
 the command are yours. When a repository has falsified or unknown claims
 waiting on a person, that is the `clear-the-gate` skill.
+
+A claim keeps the verdict its latest run found. A move from its earlier
+verdict is a **transition** (`regressed`, `weakened`, `strengthened` or
+`fixed`) with a cause, kept in the record, and an open one can fail the
+gate until a person acknowledges it with `mathema accept KEY CLAIM
+--transition`, which you never run. `invalidated` names a function that
+changed since its record, not a claim's verdict. Accepted risk passes
+`verify` in strict and lenient mode and is named in its row.
 
 ## `is_defined` reads two ways
 
@@ -392,9 +424,17 @@ and **shrinks any unguarded crash to a minimal witness**, on the
 `probe:minimal_example` route. A deliberate `ValueError` holds; an
 `IndexError` or `KeyError` from unvalidated input falsifies, and the
 witness says whether it lies inside or outside the language. The derive
-half declines a string except over a finite language. Choosing the
-language, record schemas by dotted path, paths and `| {absent}` are in
-the `design-claims` skill, Stage 1.
+half declines a string except over a finite language, or for a function
+read as a pattern validator, which 0.6.6.2 decides on the solver route; such
+a proof lists the language's definition as `assumed`, and its outline says
+how many values the comparison skipped. A claim whose every variable is a
+text has no `[float]` companion row. Draw every text, JSON, record, path,
+format or tree parameter from its language rather than a few strings you
+picked. Measured once on one real module that reads JSON and text, that
+moved claims onto a language from 2% to 60% of the set; on a second
+module, whose inputs are records of its own types, it did not. Choosing the language, the adaptors and
+what each refuses, narrowing, and reading a row that names a shape are in
+the `use-mathema-language` skill.
 
 ## Claims compound, so build the base and then spend it
 
@@ -583,6 +623,30 @@ skill, Stage 4, for the longer form.
   (a domain key that matches no parameter, a string bound with a hole),
   sometimes with a subroute on the verdict (`skipped:misspecified`), and
   text output prints the row as `unknown` with that reason.
+- **A container is never its element.** `f(x) == 0` over a returned list,
+  array or Series is falsified, 0 included, and an ordering over an empty
+  value does not hold. The note offers corrections (the element, the
+  whole, a narrowed domain), each adjudicated before it is given; use one
+  rather than re-guessing (`docs/verdicts.md`, "Shapes").
+- **A function that writes, deletes or sends gets no probed claims.** A
+  claim still runs its function on values drawn from its domain
+  (`CHANGELOG.md`, 0.6.6.2, "Known limits"), so claim the pure core it
+  calls.
+- **Annotate a sequence parameter as a sequence.** A plain domain on a
+  parameter (a finite set, or an interval with no `^n`) binds the value
+  itself. It is read as the domain of each element only for a parameter
+  whose annotation or runtime type states a sequence (`list`, `tuple`,
+  `Sequence[float]`, `np.ndarray`, `pd.Series`, a `Vec` marker, a
+  claims-file `runtime_types:` entry), so write `xs: list`.
+- **A decorator written as a class is read through only when it hands
+  over unchanged.** A function wrapped that way is adjudicated as the
+  wrapped function when the instance's `__call__` passes its arguments on
+  and returns the result unchanged; otherwise every claim on it is
+  `skipped` with that reason.
+- **An interval-arithmetic disproof needs a reproduction.** Such a
+  disproof is `falsified` only when a run of the function on the
+  witness's exact values reproduces it; otherwise the claim is `unknown`
+  and the certificate stays in the note.
 - **Give a dict parameter a shape.** A bare `dict` is not drawn as a dict,
   so its claims fail on the wrong type; annotate it with a TypedDict (or
   name a JSON Schema, `L[app.schemas.ORDER]`) and it is drawn and lifted

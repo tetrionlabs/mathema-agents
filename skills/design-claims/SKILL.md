@@ -31,7 +31,7 @@ before you report anything about it. If you cannot run the checker (no
 implementation available, no test harness), say that plainly instead of
 asserting a verdict.
 
-**Written against mathema 0.6.3** (`>=0.6.3,<0.7`). Tool names, the verdict and
+**Written against mathema 0.6.6.2** (`>=0.6.6.2,<0.7`). Tool names, the verdict and
 acceptance vocabularies, the claim grammar and the badge artifacts all move
 between minor versions. If `mathema --version` reports a different line,
 say so and check the surface rather than trusting this document.
@@ -92,7 +92,11 @@ This is the stage this skill mainly does. Three parts:
    docstring if it has one, or ask), its parameters and their kinds
    (scalar, sequence, int, string, record), and whether it's pure. Impure functions still
    get claims about determinism and effects, but algebraic laws over their
-   output are not meaningful; say so rather than proposing them.
+   output are not meaningful; say so rather than proposing them. A claim
+   runs its function on values drawn from its domain, so a function that
+   writes, deletes or sends should not carry claims that are probed
+   (`CHANGELOG.md`, 0.6.6.2, "Known limits"); claim the pure core it
+   calls instead.
 
 2. **Walk the concepts and ask, for each, "does this plausibly apply?"**
    Do not propose one just because it exists in `claim-anatomy.md`;
@@ -181,13 +185,154 @@ This is the stage this skill mainly does. Three parts:
    intent, leave the field out. Omit `grammar`; mathema's claim language is
    the default. Set it only to mark a claim written for another checker.
 
+#### Write what must be true, not what it happens to do
+
+A claim set describes the function the caller needs, not a trace of the
+one in front of you. Work through these in order.
+
+1. **Purpose.** Say in one sentence what the function is for, as its
+   intent. Each claim serves that sentence.
+2. **Domain.** The inputs it accepts are the claim's `for` domain, and the
+   conditions it needs are `assuming` premises
+   (`for a in R^n, assuming dim(a) >= 2, ...`; `docs/grammar.md`).
+3. **Result.** What it returns there. Where a known form exists, state it:
+   - a closed form, `for x in D, f(x) == expr`, with `f` not in `expr`;
+   - a property only one function has: a round trip with its inverse, or
+     a recurrence with its base case
+     (`for n in [2, 30] subset Z, f(n) == f(n-1) + f(n-2)` beside
+     `f(0) == 0` and `f(1) == 1`; `docs/grammar.md`, "Recurrences");
+   - or every case of a finite domain (`for mode in {"a", "b"}, ...`),
+     which is swept member by member.
+4. **Failure.** Which inputs raise what: `for v in {...}, raises(f(v), E)`,
+   or the same over an interval or a language. `raises(...)` is proven
+   only for an explicit `raise` behind a guard on a parameter whose
+   domain is declared (`docs/grammar.md`, "Partiality").
+5. **A point (`f(2, 3) == 5`) only on a finite domain, or as an anchor**
+   beside a claim over a domain; never on its own. `f(3) == 9` says
+   nothing about `f(4)`.
+6. **No tautology.** No claim whose two sides are the same
+   (`f(x) == f(x)`), and none true of every function of this signature.
+7. **Of the claims you could write, prefer the one that rules out the most
+   wrong functions**: a wrong formula, an off-by-one, swapped arguments, a
+   dropped guard should each falsify some claim.
+8. **Where an input is text, JSON, a record, a path, a format or a tree,
+   draw it from its language**, never from a number range or a few
+   strings you picked: `L[unicode]`, `L[json, depth <= 6]`,
+   `L[pkg.mod.Model]` (pydantic, dataclass, TypedDict, a JSON Schema
+   dict), `L[path]`, `L[toml]`, `L[yaml]`, `L[pkg.mod.Node, depth <= 20]`.
+   Narrow only as the callers do (`L[unicode] \ {""}`, `len <= 255`). Over
+   a language, state what the result admits
+   (`for s in L[unicode], f(s) in L[slug]`), that every member answers
+   (`is_language_defined(s)`) and every non-member is refused
+   (`excluded_outside_domain(s)`), round trips
+   (`let loads = json.loads, for s in L[json], loads(f(s)) == loads(s)`),
+   and inclusion of one record language in another where the grammar can
+   say it (at mathema-language 0.4.2 it cannot yet; see
+   `use-mathema-language`). Sources: mathema-language's
+   `tutorial-choosing-inputs.md`, `json.md`, `catalogue.md`, `text.md`,
+   `formats.md`.
+
+**These rules are provisional.** They have been measured once each on
+two real modules, with two models, and on a small numeric suite, against
+the same work done without them. What held on both real modules: no
+claim true of any function (6.5% and 11% of claims before, none after),
+and no more refuted claims (3 and 3 on one, 19 and 5 on the other). What
+held on one only:
+on a module that reads JSON, base64 text and short identifiers, the share
+of claims drawn over a language rose from 2% to 60% and the share that
+were single points fell from 0.91 to 0.38; on the other module, whose
+inputs are records of its own types, neither moved (single points 0.82
+before, 0.92 after; language claims 11% before, 8% after, all refuted
+because the drawn records did not fit the function's types). So rules 5
+and 8 are not yet shown to change what gets written in general. On the
+numeric suite every seeded defect was still caught. A block of numeric
+examples beside the rules, and a step naming each property before
+writing it, added nothing measurable there, so neither is part of them.
+Whether the rules make claims stronger (reject more wrong versions of a
+function) is not yet measured. One pass per module: expect them to
+change.
+
+Worked examples of rules 3 to 8 over languages, each parsed by mathema
+0.6.6.2 with mathema-language 0.4.2 and adjudicated against a small
+implementation (the examples illustrate the rules; they were not part
+of what was measured):
+
+```yaml
+app.text.canonical_json:      # (s: str) -> str, sorted keys, no spaces
+  intent: rewrite a JSON document in one canonical spelling
+  claims:
+    - name: round_trip
+      statement: "let loads = json.loads, for s in L[json, depth <= 6], loads(f(s)) == loads(s)"
+    - name: idempotent
+      statement: "for s in L[json, depth <= 6], f(f(s)) == f(s)"
+    - name: emits_json
+      statement: "for s in L[json, depth <= 6], f(s) in L[json]"
+    - name: refuses_non_json
+      statement: "for s in L[json], excluded_outside_domain(s)"
+app.text.normalise_name:      # (s: str) -> str, NFKC, one space, casefold
+  claims:
+    - name: idempotent
+      statement: "for s in L[unicode], f(f(s)) == f(s)"
+    - name: one_answer_per_spelling
+      statement: "let nfkc = mathema_language.text.nfkc, for s in L[unicode], f(nfkc(s)) == f(s)"
+app.text.is_slug:             # (s: str) -> bool
+  claims:
+    - name: accepts_every_slug
+      statement: "for s in L[slug], f(s) == True"
+    - name: anchor_rejects
+      statement: "f(\"Not a slug\") == False"
+app.auth.verify:              # (keys: dict, signature: str) -> bool
+  claims:
+    - name: no_keys_refuses_every_signature
+      statement: "for signature in L[unicode], raises(f({}, signature), SignatureError)"
+app.text.fingerprint:         # (s: str) -> str, "fp-" and 16 hex digits of a SHA-256
+  claims:
+    - name: lands_in_slug
+      statement: "for s in L[unicode], f(s) in L[slug]"
+    - name: fixed_length
+      statement: "for s in L[unicode], len(f(s)) == 19"
+    - name: answers_every_string
+      statement: "for s in L[unicode], is_language_defined(s)"
+```
+
+What they came back with is part of the example. The round trip is
+falsified at `s = 'NaN'`: `json.loads` reads a bare `NaN`, and a NaN
+equals nothing, so whether the serialiser should refuse it is a question
+for a person, not a reason to narrow the language. `answers_every_string`
+is falsified at `'\ud800'` with `UnicodeEncodeError` when the fingerprint
+encodes with plain `utf-8`; a lone surrogate is a member of `L[unicode]`,
+and no hand-picked list of strings would have tried it.
+`is_language_defined` over `L[json, depth <= 6]` is falsified when the
+function accepts a deeper document, because a narrowed language expects
+its non-members refused: narrow only where the code enforces the bound.
+For the same reason `excluded_outside_domain` suits a function that
+refuses, never a predicate such as `is_slug`, which answers `False`. The
+anchor sits beside `accepts_every_slug`, never in place of it. The rest
+hold over their languages, the fingerprint's once it encodes with
+`surrogatepass`.
+
+#### Shapes: a container is never its element
+
+`f(x) == 0` over a returned list, array or Series compares a container
+with a number and is falsified, 0 included; write the element
+(`f(x)[0] == 0`), the whole (`f(x) == [0, 0, 0]`) or a norm. An ordering
+over an empty value does not hold, so `f(n) >= 0` is falsified where
+`f(n)` is `[]` or `""`. One dimension fixed to two sizes is
+`skipped:misspecified`, and a premise pinning a whole vector to a value
+(`assuming x == 0`) is not read yet and comes back `unknown`. A claim
+that fails on a shape gives corrections in its note, each already
+adjudicated. See `docs/verdicts.md`, "Shapes".
+
 #### Strings and records take a language
 
 A string or record parameter is quantified over a language, `L[...]`,
 served by the `mathema-language` package (`pip install "mathema[language]"`,
-also in `mathema[all]`, which install 0.2 or later from mathema 0.6.2.1);
-without it the claim is `unknown`, "needs mathema-language". The language decides what the verdict covers,
-so pick what the caller really passes:
+also in `mathema[all]`; at mathema 0.6.6.2 the extra takes 0.2 to 0.4, and
+this skill describes 0.4.2); without it the claim is `unknown`, "needs
+mathema-language". The language decides what the verdict covers, so pick
+what the caller really passes. The `use-mathema-language` skill has the
+longer form: the adaptors and what each refuses, narrowing, and reading
+a result that names a shape. In short:
 
 - **Text.** `L[unicode]` for anything a user, file or service sends, and
   narrow only to what the calling code enforces: `L[ascii, len <= 32]`,
@@ -238,9 +383,15 @@ input. Each hazard costs a call, so batch language claims into one
 
 Expect text claims to come back `holds` (the probe tries the language's
 hazards first, then shrinks), and `proven` only over a finite set of a
-function mathema can show is pure. A record claim over numeric fields, and
-text fields read only through `len`, is proven from the schema's bounds; a
-tree claim under a depth bound is proven by structural induction.
+function mathema can show is pure, or for a function read as a pattern
+validator, which the solver route decides. Such a proof rests on the
+language's stated definition, compared with its `contains()` on the values
+tried, and lists that as `assumed`; an outline entry such as `(assumed, 3
+of 14 values skipped)` says how far the comparison went, so quote it with
+the verdict (`CHANGELOG.md`, 0.6.6.2). A record claim over numeric fields,
+and text fields read only through `len`, is proven from the schema's
+bounds; a tree claim under a depth bound is proven by structural
+induction.
 
 The built-in claims for text are `is_language_defined(s)` (no unguarded
 crash on members or on the near non-members it also tries, so a narrower
@@ -294,6 +445,12 @@ or, over MCP, `adjudicate_targets` for a pass and `verify_project` for the
 sweep. Adjudicating the file rather than a Python list matters for a reason
 the spec cares about: the claims a human reviews in the diff are exactly the
 claims that were run.
+
+The built-in checks (the structural battery, the shape and type probes,
+the rows for a value that is not there) run only for a function with a
+written claim or a mathema type marker, so a function you have not
+claimed yet gets no rows of its own. `MATHEMA_BUILTIN_CHECKS=on` runs them
+for every function and `off` for none (`CHANGELOG.md`, 0.6.6.1).
 
 Whatever the surface, the spec-defined part is the same: report the real
 verdicts, `proven` where a symbolic derivation closed, `holds (n=...)` under
@@ -385,7 +542,8 @@ counterexamples, carried over from Stage 5), and how many could not be
 evaluated and why. Unclaimed behavior is not neutral: it's a degree of
 freedom nobody checked, and it's fine to say so explicitly.
 
-Reporting is where your part ends. A falsified or unknown claim leaves a
+Reporting is where your part ends. A falsified or unknown claim, or one
+whose verdict moved since its earlier run (a transition), leaves a
 decision owed to a person, which they record with `mathema accept`, and
 **you never run that command**. Preparing those decisions well, with the
 witness, the legal verbs and a pre-adjudicated correction, is the
@@ -428,6 +586,8 @@ confident guess dressed up as a verdict.
   is right and the claim was wrong, the falsified claim stays in the
   record as a discovery (Stage 5). If the code is wrong, fix the code and
   re-run from Stage 3; don't weaken the claim until it happens to hold.
-- **Padding coverage with trivial claims** (`f(x) == f(x)`) to inflate the
-  count in Stage 6. A trivial claim is fine as a determinism check,
-  labeled as one; it is not a substitute for a real property.
+- **Padding coverage with trivial claims** (`f(x) == f(x)`) or with
+  single points (`f(3) == 9`) to inflate the count in Stage 6. Determinism
+  has its own built-in claim, `is_deterministic`; a point belongs beside a
+  claim over the domain, as an anchor. Neither is a substitute for a real
+  property (Stage 1, "Write what must be true").

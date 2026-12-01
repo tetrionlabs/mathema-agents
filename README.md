@@ -56,25 +56,39 @@ is a different product and does not live here.
   and the judgement calls. Chiefly that claims compound, since a
   proven claim becomes a lemma the next one can rest on.
 
+- [`skills/use-mathema-language/`](skills/use-mathema-language/SKILL.md):
+  claiming over text, JSON, records, formats, paths and trees with the
+  languages `mathema-language` serves. Which `L[...]` a parameter is
+  drawn from decides what a verdict covers, so this is how to choose
+  one from what the caller really passes, narrow it only as far as the
+  caller does, read what each schema adaptor reads and refuses, and
+  read an `unknown` or `skipped` row that names a shape or a refused
+  feature.
+
 ## Setup
 
 Three steps: install mathema, register its MCP server (only if you drive
 it over MCP), and load these skills into your agent.
 
-These skills target **mathema 0.6.1**; pin to that line so the tools,
-resources and grammar they describe match what you run.
+These skills target **mathema 0.6.6.2** and **mathema-language 0.4.2**;
+pin to those lines so the tools, resources, grammar and languages they
+describe match what you run.
 
 **1. Install mathema** in your project's environment:
 
 ```
-pip install "mathema[mcp,language]>=0.6.1,<0.7"
+pip install "mathema[mcp,language]>=0.6.6.2,<0.7"
 ```
 
 The `[mcp]` extra is only for the MCP server; plain `pip install
-"mathema>=0.6.1,<0.7"` is enough to use it from the CLI (`mathema verify`,
+"mathema>=0.6.6.2,<0.7"` is enough to use it from the CLI (`mathema verify`,
 `mathema check`), which the `design-claims` skill works against directly.
 The `[language]` extra brings `mathema-language`, which claims over
-strings and records (`L[unicode]`, `L[app.forms.SignupForm]`) need.
+strings and records (`L[unicode]`, `L[app.forms.SignupForm]`) need. At
+mathema 0.6.6.2 the extra accepts mathema-language 0.2 to 0.4; the
+`use-mathema-language` skill describes 0.4.2, so pin
+`"mathema-language>=0.4.2,<0.5"` beside it if your resolver picked an
+older one.
 
 **2. Register the MCP server** (skip if you only use the CLI). mathema
 serves over stdio via `mathema mcp serve`. Most clients take a JSON
