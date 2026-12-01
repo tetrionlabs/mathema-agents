@@ -81,9 +81,15 @@ stubs, and author the claim set for each function as if the function
 worked. This is the specification's formal half. Walk the concept
 families as a checklist (`design-claims`, Stage 1) and write each law in
 the authoring YAML. With no body to trace, a claim can only say what must
-be true: the domain, a closed form or a property only one function has,
-the inputs that raise, and points only as anchors
-(`design-claims`, "Write what must be true").
+be true, and the rules in `design-claims` ("Write what must be true")
+apply unchanged: the purpose in one sentence, the domain and its
+`assuming` premises, a known form where one exists (a closed form, a
+property only one function has, or every case of a finite domain), which
+inputs raise what, points only on a finite domain or as anchors, no
+tautology, the claim that rules out the most wrong functions, and every
+text, JSON, record, path, format or tree input drawn from its language.
+Those rules are provisional, measured once on one real target (see the
+note under them).
 
 Everything about a claim except its verdict can be settled with no body:
 
