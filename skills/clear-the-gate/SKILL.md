@@ -138,6 +138,15 @@ Never propose a correction you have not run. Check the grammar with
 `parse_claim` (executes nothing), then adjudicate with in-process
 `check()`, which writes nothing. Put the result in the brief.
 
+A correction is a claim like any other, so it follows the rules in
+`design-claims` ("Write what must be true"): it keeps the domain over a
+language where the input is text, JSON, a record, a path, a format or a
+tree, and it is never a single point or a tautology standing in for the
+law it retires. A falsified claim over `L[unicode]` corrected to
+`f("abc") == "abc"` holds and says nothing. Narrow the language only
+where the calling code enforces the narrowing, and say which caller does.
+Those rules are provisional, measured once on one real target.
+
 A claim that fails on a shape (a container against a number, an ordering
 over an empty value) already carries corrections in its note: the
 element, the whole, or a narrowed domain, each adjudicated before it is
