@@ -188,80 +188,121 @@ This is the stage this skill mainly does. Three parts:
 #### Write what must be true, not what it happens to do
 
 A claim set describes the function the caller needs, not a trace of the
-one in front of you. Work through these in order, and let each claim earn
-its place by the wrong functions it rules out.
+one in front of you. Work through these in order.
 
-1. **Purpose in one sentence.** Write the intent first. Every claim serves
-   it; one that serves nothing in that sentence is noise.
-2. **Domain.** The inputs the function accepts are the `for` domain, and
-   the conditions it needs are `assuming` premises
-   (`for a in R^n, assuming dim(a) >= 2, ...`). See `docs/grammar.md`
-   (domains) and `docs/authoring.md` (set-notation domains).
-3. **Result.** Where a known form exists, state it:
+1. **Purpose.** Say in one sentence what the function is for, as its
+   intent. Each claim serves that sentence.
+2. **Domain.** The inputs it accepts are the claim's `for` domain, and the
+   conditions it needs are `assuming` premises
+   (`for a in R^n, assuming dim(a) >= 2, ...`; `docs/grammar.md`).
+3. **Result.** What it returns there. Where a known form exists, state it:
    - a closed form, `for x in D, f(x) == expr`, with `f` not in `expr`;
-   - a property only one function has: a round trip with its inverse
-     (`let u = html.unescape, for s in L[unicode], u(f(s)) == s`,
-     `docs/authoring.md`), or a recurrence with its base case
+   - a property only one function has: a round trip with its inverse, or
+     a recurrence with its base case
      (`for n in [2, 30] subset Z, f(n) == f(n-1) + f(n-2)` beside
      `f(0) == 0` and `f(1) == 1`; `docs/grammar.md`, "Recurrences");
    - or every case of a finite domain (`for mode in {"a", "b"}, ...`),
-     which is swept point by point (`docs/verdicts.md` for a finite
-     integer domain, `docs/language.md` for a finite set of strings).
-4. **Failure.** Which inputs raise what: `for v in {...}, raises(f(v), E)`
-   for listed values, or a region, as the compendium states `math.exp`'s
-   overflow: `for x in (709.782712893384, oo), raises(f(x),
-   OverflowError)`. `raises(...)` proves only an explicit `raise` behind a
-   guard on a parameter whose domain is declared (`docs/authoring.md`;
-   `docs/grammar.md`, "Partiality").
-5. **A point claim only on a finite domain, or as an anchor** beside a
-   claim over the domain, never alone. `f(3) == 9` says nothing about
-   `f(4)`.
+     which is swept member by member.
+4. **Failure.** Which inputs raise what: `for v in {...}, raises(f(v), E)`,
+   or the same over an interval or a language. `raises(...)` is proven
+   only for an explicit `raise` behind a guard on a parameter whose
+   domain is declared (`docs/grammar.md`, "Partiality").
+5. **A point (`f(2, 3) == 5`) only on a finite domain, or as an anchor**
+   beside a claim over a domain; never on its own. `f(3) == 9` says
+   nothing about `f(4)`.
 6. **No tautology.** No claim whose two sides are the same
-   (`f(x) == f(x)`), and none true of every function of the signature.
-   Such a claim rules nothing out.
-7. **Prefer the claim that rules out the most wrong functions**: a wrong
-   formula, an off-by-one, swapped arguments, a dropped guard. A closed
-   form rules out all four; `f(x) >= 0` rules out few.
-8. **Text, JSON, records, paths, formats and trees take a language**, never
-   a number range or a few hand-picked strings. Narrow it only as the
-   callers do, and over it state what the result admits
-   (`f(s) in L[slug]`), that every member gets an answer
-   (`is_language_defined(s)`), that every non-member is refused
-   (`excluded_outside_domain(s)`), and round trips
-   (`let loads = json.loads, for s in L[json], loads(f(s)) == loads(s)`).
-   The next section and the `use-mathema-language` skill cover choosing
-   one.
+   (`f(x) == f(x)`), and none true of every function of this signature.
+7. **Of the claims you could write, prefer the one that rules out the most
+   wrong functions**: a wrong formula, an off-by-one, swapped arguments, a
+   dropped guard should each falsify some claim.
+8. **Where an input is text, JSON, a record, a path, a format or a tree,
+   draw it from its language**, never from a number range or a few
+   strings you picked: `L[unicode]`, `L[json, depth <= 6]`,
+   `L[pkg.mod.Model]` (pydantic, dataclass, TypedDict, a JSON Schema
+   dict), `L[path]`, `L[toml]`, `L[yaml]`, `L[pkg.mod.Node, depth <= 20]`.
+   Narrow only as the callers do (`L[unicode] \ {""}`, `len <= 255`). Over
+   a language, state what the result admits
+   (`for s in L[unicode], f(s) in L[slug]`), that every member answers
+   (`is_language_defined(s)`) and every non-member is refused
+   (`excluded_outside_domain(s)`), round trips
+   (`let loads = json.loads, for s in L[json], loads(f(s)) == loads(s)`),
+   and inclusion of one record language in another where the grammar can
+   say it (at mathema-language 0.4.2 it cannot yet; see
+   `use-mathema-language`). Sources: mathema-language's
+   `tutorial-choosing-inputs.md`, `json.md`, `catalogue.md`, `text.md`,
+   `formats.md`.
 
-The compendium mathema ships (`mathema/compendium/`) is written this way,
-and it is the model to copy:
+**These rules are provisional.** They were measured once, on one real
+module (one that reads JSON, base64 text and short identifiers) and on a
+small numeric suite, against the same work done without them. On the
+real module the share of claims drawn over a language rose from 2% to
+60%, the share that were single points fell from 0.91 to 0.38, and
+claims true of any function fell from 6.5% to none; on the numeric suite
+every seeded defect was still caught. A block of numeric examples
+beside the rules, and a step naming each property before writing it,
+added nothing measurable on the numeric suite, so neither is part of
+them. Whether the rules
+make claims stronger (reject more wrong versions of a function) is not
+yet measured. One pass on one real target: expect them to change.
+
+Worked examples of rules 3 to 8 over languages, each parsed by mathema
+0.6.6.2 with mathema-language 0.4.2 and adjudicated against a small
+implementation (the examples illustrate the rules; they were not part
+of what was measured):
 
 ```yaml
-numpy.ptp:
+app.text.canonical_json:      # (s: str) -> str, sorted keys, no spaces
+  intent: rewrite a JSON document in one canonical spelling
   claims:
-    - name: definition
-      statement: "for a in R^n, f(a) == max(a) - min(a)"
-numpy.diff:
+    - name: round_trip
+      statement: "let loads = json.loads, for s in L[json, depth <= 6], loads(f(s)) == loads(s)"
+    - name: idempotent
+      statement: "for s in L[json, depth <= 6], f(f(s)) == f(s)"
+    - name: emits_json
+      statement: "for s in L[json, depth <= 6], f(s) in L[json]"
+    - name: refuses_non_json
+      statement: "for s in L[json], excluded_outside_domain(s)"
+app.text.normalise_name:      # (s: str) -> str, NFKC, one space, casefold
   claims:
-    - name: definition
-      statement: "for a in R^n, assuming dim(a) >= 2, f(a) == a[1:] - a[:-1]"
-numpy.percentile:
+    - name: idempotent
+      statement: "for s in L[unicode], f(f(s)) == f(s)"
+    - name: one_answer_per_spelling
+      statement: "let nfkc = mathema_language.text.nfkc, for s in L[unicode], f(nfkc(s)) == f(s)"
+app.text.is_slug:             # (s: str) -> bool
   claims:
-    - name: within_range
-      statement: "for a in [-1e150, 1e150]^n, q in [0, 100], min(a) <= f(a, q) <= max(a)"
-    - name: definition
-      statement: "for a in R^n, q in [0, 100], f(a, q) == quantile(a, q / 100)"
-math.exp:
+    - name: accepts_every_slug
+      statement: "for s in L[slug], f(s) == True"
+    - name: anchor_rejects
+      statement: "f(\"Not a slug\") == False"
+app.auth.verify:              # (keys: dict, signature: str) -> bool
   claims:
-    - name: exp_overflow_raises
-      statement: "for x in (709.782712893384, oo), raises(f(x), OverflowError)"
+    - name: no_keys_refuses_every_signature
+      statement: "for signature in L[unicode], raises(f({}, signature), SignatureError)"
+app.text.fingerprint:         # (s: str) -> str, "fp-" and 16 hex digits of a SHA-256
+  claims:
+    - name: lands_in_slug
+      statement: "for s in L[unicode], f(s) in L[slug]"
+    - name: fixed_length
+      statement: "for s in L[unicode], len(f(s)) == 19"
+    - name: answers_every_string
+      statement: "for s in L[unicode], is_language_defined(s)"
 ```
 
-Each states a known form over a whole domain, and the percentile bound
-sits beside its definition rather than in place of it. The opposite
-pattern is easy to fall into: one claim set written for a small package
-held 46 claims, of which 37 were single points, 4 were `f(block) ==
-f(block)`, and none stated a known form. Every one could hold and the
-function could still be wrong.
+What they came back with is part of the example. The round trip is
+falsified at `s = 'NaN'`: `json.loads` reads a bare `NaN`, and a NaN
+equals nothing, so whether the serialiser should refuse it is a question
+for a person, not a reason to narrow the language. `answers_every_string`
+is falsified at `'\ud800'` with `UnicodeEncodeError` when the fingerprint
+encodes with plain `utf-8`; a lone surrogate is a member of `L[unicode]`,
+and no hand-picked list of strings would have tried it.
+`is_language_defined` over `L[json, depth <= 6]` is falsified when the
+function accepts a deeper document, because a narrowed language expects
+its non-members refused: narrow only where the code enforces the bound.
+For the same reason `excluded_outside_domain` suits a function that
+refuses, never a predicate such as `is_slug`, which answers `False`. The
+anchor sits beside `accepts_every_slug`, never in place of it. The rest
+hold over their languages, the fingerprint's once it encodes with
+`surrogatepass`.
 
 #### Shapes: a container is never its element
 
